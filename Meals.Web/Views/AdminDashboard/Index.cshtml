@@ -1,98 +1,150 @@
 @model SmartCateenManagement.Model.Admin.AdminDashboardDto
 @{
     Layout = "_AdminLayout";
-    ViewData["Title"] = "Admin Dashboard";
+    ViewData["Title"] = "Admin Analytics Dashboard";
 }
 
-<div class="page-intro"><div><span class="eyebrow">CANTEEN PERFORMANCE</span><h2>Every meal, in perspective.</h2><p>Orders, customer feedback, and kitchen operations at a glance.</p></div><a asp-controller="AdminMenu" asp-action="Index" class="btn btn-primary"><i class="fa-solid fa-plus" aria-hidden="true"></i> Manage menus</a></div>
+<section class="view-section space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="text-2xl font-bold text-slate-900">Admin Analytics Dashboard</h1>
+    </div>
 
-<div class="dashboard-metrics">
-    <div class="metric-cell">
-        <div class="card metric-card"><div class="card-body">
-            <div class="text-muted small">Today's Orders</div>
-            <div class="fs-4 fw-bold">@Model.Summary.TodayOrders</div>
-        </div></div>
-    </div>
-    <div class="metric-cell">
-        <div class="card metric-card"><div class="card-body">
-            <div class="text-muted small">Monthly Orders</div>
-            <div class="fs-4 fw-bold">@Model.Summary.MonthlyOrders</div>
-        </div></div>
-    </div>
-    <div class="metric-cell">
-        <div class="card metric-card"><div class="card-body">
-            <div class="text-muted small">External Sales Revenue</div>
-            <div class="fs-4 fw-bold">@Model.Summary.ExternalSalesRevenue.ToString("N0") MMK</div>
-        </div></div>
-    </div>
-    <div class="metric-cell">
-        <div class="card metric-card"><div class="card-body">
-            <div class="text-muted small">Skipped Meals</div>
-            <div class="fs-4 fw-bold">@Model.Summary.SkippedMealsCount</div>
-        </div></div>
-    </div>
-    <div class="metric-cell">
-        <div class="card metric-card"><div class="card-body">
-            <div class="text-muted small">Average Rating</div>
-            <div class="fs-4 fw-bold">@Model.Summary.AverageRating.ToString("0.0") / 5</div>
-        </div></div>
-    </div>
-</div>
+    <div id="top-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-4"></div>
 
-<div class="row g-4 mb-4">
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">Order activity</div>
-            <div class="card-body"><canvas id="orderTrendChart"></canvas></div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div id="breakfast-overview" class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5 space-y-3"></div>
+        <div id="lunch-overview" class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5 space-y-3"></div>
+    </div>
+
+    <div id="meal-kpis" class="grid grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Breakfast vs Lunch Chart</h3>
+            <div class="h-60"><canvas id="chart-meal"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Daily Order Trend (Line Chart)</h3>
+            <div class="h-60"><canvas id="chart-trend"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-slate-900 mb-3">Top Rated Foods (Bar Chart)</h3>
+            <div class="h-60"><canvas id="chart-rating"></canvas></div>
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">Customer favourites</div>
-            <div class="card-body"><canvas id="topRatedChart"></canvas></div>
-        </div>
-    </div>
-</div>
-
-<div class="card shadow-sm">
-    <div class="card-header bg-white fw-semibold">Recent customer feedback</div>
-    <div class="card-body p-0">
-        <table class="table table-hover mb-0">
-            <thead class="table-light">
-                <tr><th>User</th><th>Food</th><th>Rating</th><th>Comment</th><th>Date</th></tr>
-            </thead>
-            <tbody>
-                @foreach (var fb in Model.RecentFeedbacks)
-                {
-                    <tr>
-                        <td>@fb.UserName</td>
-                        <td>@fb.FoodName</td>
-                        <td>@fb.Rating / 5</td>
-                        <td>@fb.Comment</td>
-                        <td>@fb.CreatedAt.ToString("yyyy-MM-dd HH:mm")</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+</section>
 
 @section Scripts {
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script>
-        const trendLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyOrderTrend.Select(x => x.Date.ToString("MM-dd"))));
-        const trendData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.DailyOrderTrend.Select(x => x.OrderCount)));
-        new Chart(document.getElementById('orderTrendChart'), {
-            type: 'line',
-            data: { labels: trendLabels, datasets: [{ label: 'Orders', data: trendData, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,.08)', fill: true, tension: 0.35 }] }
-        });
+<script>
+    const fmtMMK = n => `${Number(n || 0).toLocaleString()} MMK`;
+    let charts = {};
 
-        const foodLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopRatedFoods.Select(x => x.FoodName)));
-        const foodData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopRatedFoods.Select(x => x.AverageRating)));
-        new Chart(document.getElementById('topRatedChart'), {
+    const dashData = {
+        externalPriceMMK: 6500,
+        meals: [
+            { name: 'မုန့်ဟင်းခါး', type: 'Breakfast', prepared: 18, preOrders: 12, walkInEmp: 2, empServed: 11, skippedNoShow: 2, externalSold: 2 },
+            { name: 'ကြက်သားဟင်း', type: 'Lunch', prepared: 28, preOrders: 18, walkInEmp: 3, empServed: 16, skippedNoShow: 3, externalSold: 4 }
+        ],
+        dailyTrend: { labels: ['Dec 22', 'Dec 23', 'Dec 24', 'Dec 25', 'Dec 26'], orders: [28, 34, 31, 39, 1] },
+        topRated: { labels: ['ကြက်သားဟင်း', 'ပုစွန်ချဉ်စပ်', 'ပဲဟင်း'], ratings: [4.6, 4.3, 4.1] }
+    };
+
+    function calcMealMetrics(m) {
+        const prepared = Math.max(0, Number(m.prepared || 0));
+        const preOrders = Math.max(0, Number(m.preOrders || 0));
+        const walkInEmp = Math.max(0, Number(m.walkInEmp || 0));
+        const empServed = Math.max(0, Number(m.empServed || 0));
+        const skippedNoShow = Math.max(0, Number(m.skippedNoShow || 0));
+        const externalSold = Math.max(0, Number(m.externalSold || 0));
+        const remaining = Math.max(0, prepared - empServed - externalSold);
+        const revenue = externalSold * dashData.externalPriceMMK;
+        return { prepared, preOrders, walkInEmp, empServed, skippedNoShow, externalSold, remaining, revenue };
+    }
+
+    function sumByType(type) {
+        const rows = dashData.meals.filter(m => m.type === type).map(calcMealMetrics);
+        const prepared = rows.reduce((s, m) => s + m.prepared, 0);
+        const preOrders = rows.reduce((s, m) => s + m.preOrders, 0);
+        const walkInEmp = rows.reduce((s, m) => s + m.walkInEmp, 0);
+        const empServed = rows.reduce((s, m) => s + m.empServed, 0);
+        const skippedNoShow = rows.reduce((s, m) => s + m.skippedNoShow, 0);
+        const externalSold = rows.reduce((s, m) => s + m.externalSold, 0);
+        const remaining = Math.max(0, prepared - empServed - externalSold);
+        const revenue = rows.reduce((s, m) => s + m.revenue, 0);
+        return { prepared, preOrders, walkInEmp, empServed, skippedNoShow, externalSold, remaining, revenue };
+    }
+
+    function renderOverview(sel, title, badgeCls, s) {
+        $(sel).html(`
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900">${title}</h2>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${badgeCls}">Remaining: ${s.remaining}</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center text-xs">
+                <div class="p-2.5 rounded-lg bg-slate-50"><div class="text-slate-500">Pre-orders</div><div class="text-base font-bold mt-0.5">${s.preOrders}</div></div>
+                <div class="p-2.5 rounded-lg bg-slate-50"><div class="text-slate-500">Prepared</div><div class="text-base font-bold mt-0.5">${s.prepared}</div></div>
+                <div class="p-2.5 rounded-lg bg-teal-50"><div class="text-teal-700">Emp Served</div><div class="text-base font-bold text-teal-800 mt-0.5">${s.empServed}</div></div>
+                <div class="p-2.5 rounded-lg bg-amber-50"><div class="text-amber-700">External</div><div class="text-base font-bold text-amber-800 mt-0.5">${s.externalSold}</div></div>
+            </div>
+        `);
+    }
+
+    function drawCharts(brk, lnc) {
+        Object.values(charts).forEach(c => c && c.destroy && c.destroy());
+        charts.meal = new Chart(document.getElementById('chart-meal'), {
             type: 'bar',
-            data: { labels: foodLabels, datasets: [{ label: 'Avg Rating', data: foodData, backgroundColor: '#10b981', borderRadius: 6 }] },
-            options: { scales: { y: { min: 0, max: 5 } } }
+            data: {
+                labels: ['Breakfast', 'Lunch'],
+                datasets: [
+                    { label: 'Prepared', data: [brk.prepared, lnc.prepared], backgroundColor: '#1f2937' },
+                    { label: 'Emp Served', data: [brk.empServed, lnc.empServed], backgroundColor: '#0f766e' },
+                    { label: 'External Sold', data: [brk.externalSold, lnc.externalSold], backgroundColor: '#f59e0b' }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
         });
-    </script>
+        charts.trend = new Chart(document.getElementById('chart-trend'), {
+            type: 'line',
+            data: {
+                labels: dashData.dailyTrend.labels,
+                datasets: [{ label: 'Orders', data: dashData.dailyTrend.orders, borderColor: '#0f766e', tension: 0.35, fill: false }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+        });
+        charts.rating = new Chart(document.getElementById('chart-rating'), {
+            type: 'bar',
+            data: {
+                labels: dashData.topRated.labels,
+                datasets: [{ label: 'Avg Rating', data: dashData.topRated.ratings, backgroundColor: '#0d9488' }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 5 } } }
+        });
+    }
+
+    $(function () {
+        const brk = sumByType('Breakfast');
+        const lnc = sumByType('Lunch');
+        const totalExternalSold = brk.externalSold + lnc.externalSold;
+        const totalRevenue = brk.revenue + lnc.revenue;
+        const totalCancel = brk.skippedNoShow + lnc.skippedNoShow;
+        const todayOrders = dashData.dailyTrend.orders[dashData.dailyTrend.orders.length - 1] || 0;
+        const monthlyOrders = dashData.dailyTrend.orders.reduce((a, b) => a + b, 0);
+
+        $('#top-kpis').html([
+            ["Today's Orders", todayOrders],
+            ['Monthly Orders', monthlyOrders],
+            ['External Sold (Meals)', totalExternalSold]
+        ].map(([l, v]) => `<div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5"><div class="text-xs text-slate-500">${l}</div><div class="text-2xl font-bold mt-2">${v}</div></div>`).join(''));
+
+        renderOverview('#breakfast-overview', '1. Breakfast Overview', 'bg-amber-100 text-amber-800', brk);
+        renderOverview('#lunch-overview', '2. Lunch Overview', 'bg-teal-100 text-teal-800', lnc);
+
+        $('#meal-kpis').html([
+            ['External Sales Revenue', fmtMMK(totalRevenue)],
+            ['Cancel Total', totalCancel]
+        ].map(([l, v]) => `<div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5"><div class="text-xs text-slate-500">${l}</div><div class="text-xl font-bold mt-2">${v}</div></div>`).join(''));
+
+        drawCharts(brk, lnc);
+    });
+</script>
 }

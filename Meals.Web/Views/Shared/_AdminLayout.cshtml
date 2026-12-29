@@ -1,3 +1,143 @@
-@{ Layout = "_AppLayout"; }
-@RenderBody()
-@section Scripts { @await RenderSectionAsync("Scripts", required: false) }
+@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string NavClass(string ctrl) => string.Equals(currentController, ctrl, StringComparison.OrdinalIgnoreCase)
+        ? "w-full block text-left px-3.5 py-2.5 rounded-lg bg-teal-700 text-white font-medium transition"
+        : "w-full block text-left px-3.5 py-2.5 rounded-lg hover:bg-[#2b313a] text-slate-300 transition";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@(ViewData["Title"] ?? "Admin Portal") | Smart Canteen Management</title>
+    <!-- Inter & Noto Sans Myanmar Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'],
+                        serif: ['Playfair Display', 'Georgia', 'serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- jQuery via CDN -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .view-section { animation: fadeIn 0.2s ease-in-out; }
+        @@keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .mm-text { font-family: 'Noto Sans Myanmar', 'Inter', sans-serif; }
+        .chip-selected { background-color: #111827 !important; color: #ffffff !important; border-color: #111827 !important; }
+        .menu-sheet-bg {
+            background:
+                radial-gradient(circle at 12% 8%, rgba(244, 114, 182, 0.16), transparent 34%),
+                radial-gradient(circle at 88% 14%, rgba(251, 207, 232, 0.45), transparent 40%),
+                linear-gradient(180deg, #fff5f7 0%, #fde8ee 100%);
+        }
+        .menu-brush-title {
+            background: linear-gradient(90deg, rgba(251, 207, 232, 0.72) 0%, rgba(252, 231, 243, 0.95) 75%, transparent 100%);
+            border-radius: 999px;
+        }
+        .menu-price-leader {
+            flex: 1 1 auto;
+            border-bottom: 1.5px dotted #e5a9be;
+            transform: translateY(-4px);
+            margin: 0 8px;
+        }
+    </style>
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body class="bg-[#eef3f5] text-slate-900 font-sans antialiased overflow-x-hidden min-h-screen">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== ADMIN APP SHELL ==================== -->
+    <div id="app-shell" class="min-h-screen flex flex-col md:flex-row">
+        <!-- Left Sidebar -->
+        <aside id="sidebar" class="w-full md:w-56 bg-[#1f242b] text-slate-200 flex flex-col shrink-0">
+            <div class="px-5 py-5 text-lg font-bold text-white tracking-tight">Smart Canteen</div>
+
+            <nav class="px-3 space-y-1 text-sm flex-1">
+                <a asp-controller="AdminDashboard" asp-action="Index" class="@NavClass("AdminDashboard")">
+                    Dashboard
+                </a>
+                <a asp-controller="AdminReports" asp-action="Index" class="@NavClass("AdminReports")">
+                    Reports
+                </a>
+                <a asp-controller="AdminAccount" asp-action="Index" class="@NavClass("AdminAccount")">
+                    Accounts
+                </a>
+                <a asp-controller="AdminFood" asp-action="Index" class="@NavClass("AdminFood")">
+                    Food Master
+                </a>
+                <a asp-controller="AdminMenu" asp-action="Index" class="@NavClass("AdminMenu")">
+                    Menu Management
+                </a>
+                <a asp-controller="AdminOrder" asp-action="Index" class="@NavClass("AdminOrder")">
+                    Customer Orders
+                </a>
+                <a asp-controller="AdminFeedback" asp-action="Index" class="@NavClass("AdminFeedback")">
+                    Customer Feedback
+                </a>
+            </nav>
+
+            <div class="p-3 space-y-2 border-t border-slate-800">
+                <form asp-controller="AdminAuth" asp-action="Logout" method="post">
+                    <button type="submit" class="w-full py-2.5 rounded-lg bg-[#2b313a] hover:bg-[#373d46] text-white text-sm font-medium transition">
+                        Logout
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Main Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <main class="flex-1 p-5 md:p-7 space-y-5 overflow-x-hidden">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script>
+        function toast(msg, type = 'success') {
+            const bg = { success: 'bg-emerald-600', info: 'bg-indigo-600', warning: 'bg-amber-500', error: 'bg-rose-600' }[type] || 'bg-slate-800';
+            const $el = $(`<div class="pointer-events-auto px-4 py-2.5 rounded-xl text-white text-xs font-semibold shadow-lg ${bg} transition-all duration-300 translate-y-2 opacity-0">${msg}</div>`);
+            $('#toast-container').append($el);
+            setTimeout(() => $el.removeClass('translate-y-2 opacity-0'), 10);
+            setTimeout(() => { $el.addClass('opacity-0 translate-y-2'); setTimeout(() => $el.remove(), 300); }, 3200);
+        }
+
+        $(function () {
+            if (window.lucide) lucide.createIcons();
+            @if (TempData["Success"] != null)
+            {
+                <text>toast(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Success"]!.ToString())), 'success');</text>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <text>toast(@Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["Error"]!.ToString())), 'error');</text>
+            }
+        });
+    </script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

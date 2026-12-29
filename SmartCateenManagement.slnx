@@ -1,8 +1,0 @@
-<Solution>
-  <Project Path="SmartCateenManagement.Api/SmartCateenManagement.Api.csproj" />
-  <Project Path="SmartCateenManagement.Database/SmartCateenManagement.Database.csproj" />
-  <Project Path="SmartCateenManagement.Domain/SmartCateenManagement.Domain.csproj" />
-  <Project Path="SmartCateenManagement.Model/SmartCateenManagement.Model.csproj" />
-  <Project Path="SmartCateenManagement.Web/SmartCateenManagement.Web.csproj" />
-  <Project Path="SmartCateenManagement/SmartCateenManagement.csproj" />
-</Solution>

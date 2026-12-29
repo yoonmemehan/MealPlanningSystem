@@ -7,76 +7,153 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Staff Sign In - Smart Canteen</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <title>Login - Smart Canteen</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <style>
-        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-        .fade-in { animation: fadeIn 0.22s ease-out; }
-        @@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        body {
+            background-color: #FFF6DF;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        .bottom-wave {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 24vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .sparkles {
+            position: fixed;
+            top: 24px;
+            right: 36px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .login-card {
+            background-color: #135D22;
+            border-radius: 16px;
+            padding: 40px 36px;
+            width: 100%;
+            max-width: 390px;
+            box-shadow: 0 16px 36px rgba(19, 93, 34, 0.28);
+            position: relative;
+            z-index: 1;
+            color: #ffffff;
+        }
+
+        .login-title {
+            font-size: 2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 28px;
+            letter-spacing: 0.5px;
+        }
+
+        .pill-input-group {
+            background-color: #528C55;
+            border-radius: 999px;
+            display: flex;
+            align-items: center;
+            padding: 6px 18px;
+            margin-bottom: 18px;
+        }
+
+        .pill-input-group input {
+            background: transparent;
+            border: none;
+            outline: none;
+            color: #ffffff;
+            width: 100%;
+            font-size: 0.95rem;
+            padding: 6px 0;
+        }
+
+        .pill-input-group input::placeholder {
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .pill-input-group svg {
+            flex-shrink: 0;
+            fill: #ffffff;
+            margin-left: 10px;
+        }
+
+        .forgot-link {
+            display: inline-block;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 0.85rem;
+            text-decoration: none;
+            margin-bottom: 18px;
+        }
+
+        .forgot-link:hover {
+            color: #ffffff;
+            text-decoration: underline;
+        }
+
+        .btn-login-pill {
+            background-color: #ffffff;
+            color: #135D22;
+            border: none;
+            border-radius: 999px;
+            width: 100%;
+            padding: 11px;
+            font-weight: 700;
+            font-size: 1rem;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+
+        .btn-login-pill:hover {
+            background-color: #f4f8f4;
+            transform: translateY(-1px);
+        }
     </style>
 </head>
-<body class="min-h-screen flex items-center justify-center p-4 bg-slate-900">
-    <!-- Top-Right Language Toggle -->
-    <div class="fixed top-4 right-4 z-50 inline-flex items-center bg-white/95 backdrop-blur border border-slate-200 rounded-full p-1 shadow-lg">
-        <button type="button" onclick="setAppLang('en')" data-lang="en" class="lang-toggle-btn px-3 py-1 rounded-full text-xs font-bold transition">ENG</button>
-        <button type="button" onclick="setAppLang('my')" data-lang="my" class="lang-toggle-btn px-3 py-1 rounded-full text-xs font-bold transition">မြန်မာ</button>
-    </div>
+<body>
+    <svg class="sparkles" width="160" height="160" viewBox="0 0 160 160" fill="none">
+        <path d="M95 10L106 44L140 55L106 66L95 100L84 66L50 55L84 44L95 10Z" fill="#FFC857" stroke="#E08E26" stroke-width="2" />
+        <path d="M40 35L45 50L60 55L45 60L40 75L35 60L20 55L35 50L40 35Z" fill="#FFD470" stroke="#E08E26" stroke-width="1.5" />
+        <path d="M128 95L133 110L148 115L133 120L128 135L123 120L108 115L123 110L128 95Z" fill="#FFC857" stroke="#E08E26" stroke-width="1.5" />
+    </svg>
 
-    <div class="w-full max-w-md bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl p-8 fade-in text-white">
-        <a asp-controller="Home" asp-action="Index" class="text-xs text-slate-400 hover:text-white inline-flex items-center gap-1.5 mb-6 transition no-underline">
-            <i class="fa-solid fa-arrow-left"></i> Back to Home
-        </a>
+    <svg class="bottom-wave" viewBox="0 0 1440 220" preserveAspectRatio="none">
+        <path d="M0,90 C360,10 1080,10 1440,90 L1440,220 L0,220 Z" fill="#135D22"></path>
+    </svg>
 
-        <div class="flex items-center gap-3 mb-6">
-            <div class="w-11 h-11 rounded-xl bg-indigo-600 flex items-center justify-center">
-                <i class="fa-solid fa-user-shield text-lg"></i>
-            </div>
-            <div>
-                <h2 class="text-xl font-bold m-0">Staff Sign In</h2>
-                <p class="text-xs text-slate-400 m-0">Admin &amp; Kitchen Access Only</p>
-            </div>
-        </div>
+    <div class="login-card">
+        <h1 class="login-title">Login</h1>
 
         @if (ViewBag.Error is string err)
         {
-            <div class="mb-4 p-3 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-semibold flex items-center gap-2">
-                <i class="fa-solid fa-circle-exclamation"></i>
-                <span>@err</span>
-            </div>
+            <div class="alert alert-danger py-2 px-3 rounded-pill text-center small mb-3">@err</div>
         }
 
-        <form asp-action="Login" method="post" class="space-y-4" autocomplete="off">
-            <div>
-                <label asp-for="Email" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Staff Email</label>
-                <input asp-for="Email" type="email" autocomplete="username" placeholder="Enter staff email" required
-                       class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-indigo-500" />
+        <form asp-action="Login" method="post">
+            <div class="pill-input-group">
+                <input asp-for="Email" type="email" placeholder="Email" required />
+                <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 12c2.7 0 5-2.3 5-5s-2.3-5-5-5-5 2.3-5 5 2.3 5 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/></svg>
             </div>
-            <div>
-                <label asp-for="Password" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">Password</label>
-                <div class="relative">
-                    <input asp-for="Password" type="password" id="admin-password" autocomplete="current-password" placeholder="••••••••" required
-                           class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-600 text-sm text-white focus:outline-none focus:border-indigo-500 pr-10" />
-                    <button type="button" onclick="togglePassword('admin-password', this)" class="absolute right-3 top-2.5 text-slate-400 hover:text-white">
-                        <i class="fa-regular fa-eye"></i>
-                    </button>
-                </div>
+
+            <div class="pill-input-group">
+                <input asp-for="Password" type="password" placeholder="Password" required />
+                <svg width="18" height="18" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.8-2.2-5-5-5S7 3.2 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.7 1.4-3.1 3.1-3.1 1.7 0 3.1 1.4 3.1 3.1v2z"/></svg>
             </div>
-            <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-lg shadow-indigo-900/50 transition">
-                Sign In to Staff Console
-            </button>
+
+            <a href="#" class="forgot-link" onclick="alert('Please contact System Admin to reset your password.'); return false;">Forgot Password?</a>
+
+            <button type="submit" class="btn-login-pill">Login</button>
         </form>
     </div>
-
-    <script>
-        function togglePassword(id, btn) {
-            const inp = document.getElementById(id);
-            const isPw = inp.type === 'password';
-            inp.type = isPw ? 'text' : 'password';
-            btn.querySelector('i').classList.toggle('fa-eye');
-            btn.querySelector('i').classList.toggle('fa-eye-slash');
-        }
-    </script>
-    <script src="~/js/lang.js"></script>
 </body>
 </html>
