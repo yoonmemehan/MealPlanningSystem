@@ -107,13 +107,18 @@
         var earnedPoints = (int)(totalPaidMmk / 1000m);
         <div id="wallet-history-section" class="space-y-4">
             <!-- Loyalty Points Card (External Customer) -->
-            <div class="bg-gradient-to-r from-amber-500 to-orange-500 rounded-3xl p-5 text-white shadow-md flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <div class="text-xs uppercase tracking-wider text-amber-100 font-bold"><i class="fa-solid fa-star mr-1"></i>Loyalty Points</div>
-                    <div class="text-3xl font-extrabold mt-1">@earnedPoints <span class="text-base font-bold text-amber-100">Points</span></div>
-                    <div class="text-xs text-amber-50 mt-1">1,000 MMK = 1 Point &bull; 10 Points = 1,000 MMK Discount</div>
+            <div class="bg-white border border-emerald-200/80 rounded-2xl px-5 py-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-star text-base"></i>
+                    </div>
+                    <div>
+                        <div class="text-[11px] uppercase tracking-wider text-emerald-700 font-bold">Loyalty Points</div>
+                        <div class="text-xl font-extrabold text-slate-900 leading-tight">@earnedPoints <span class="text-xs font-semibold text-slate-500">Points</span></div>
+                        <div class="text-[11px] text-slate-500">1,000 MMK = 1 Point &bull; 10 Points = 1,000 MMK Discount</div>
+                    </div>
                 </div>
-                <div class="px-4 py-2 rounded-2xl bg-white/20 backdrop-blur-sm text-xs font-bold">
+                <div class="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
                     @if (earnedPoints >= 10)
                     {
                         <span>&#10004; @((earnedPoints / 10) * 1000) MMK Discount Available</span>
