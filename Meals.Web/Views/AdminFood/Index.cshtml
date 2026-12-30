@@ -321,12 +321,37 @@
             if (existing) {
                 state.foods = state.foods.map(x => x.id === existing.id ? item : x);
                 toast('Food item updated.');
+                save();
+                renderFoodMaster();
             } else {
-                state.foods.unshift(item);
-                toast('Food item added.');
+                const postData = new FormData();
+                postData.append('Name', item.name);
+                postData.append('Category', (item.mealType || 'LUNCH').toUpperCase());
+                postData.append('ImageUrl', item.imageUrl || '');
+                postData.append('Ingredients', item.ingredients || '');
+                postData.append('MeatType', item.meatType || 'CHICKEN');
+                postData.append('SpiceLevel', item.spice || 'MEDIUM');
+                postData.append('OilLevel', item.oil || 'MEDIUM');
+                postData.append('SaltLevel', item.salt || 'MEDIUM');
+                postData.append('SugarLevel', item.sugar || 'MEDIUM');
+                postData.append('ExternalPrice', item.externalPrice || 0);
+                postData.append('IsVegetarian', dietary.includes('Vegetarian') || dietary.includes('Vegan'));
+                postData.append('IsHalal', dietary.includes('Halal'));
+                postData.append('IsSubstituteDefault', item.dishRole === 'Substitute Dish');
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                if (token) postData.append('__RequestVerificationToken', token);
+
+                fetch('/AdminFood/Create', { method: 'POST', body: postData })
+                    .then(r => {
+                        if (r.ok) {
+                            toast('Food item saved to database.');
+                            location.reload();
+                        } else {
+                            toast('Error saving food to database.');
+                        }
+                    })
+                    .catch(() => toast('Error saving food to database.'));
             }
-            save();
-            renderFoodMaster();
         });
 
         $('#food-image-file').on('change', async function () {
