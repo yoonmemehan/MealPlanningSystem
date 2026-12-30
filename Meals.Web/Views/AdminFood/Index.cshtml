@@ -321,20 +321,23 @@
             if (existing) {
                 state.foods = state.foods.map(x => x.id === existing.id ? item : x);
                 toast('Food item updated.');
+                save();
+                renderFoodMaster();
             } else {
                 const postData = new FormData();
                 postData.append('Name', item.name);
-                postData.append('Category', item.meal);
-                postData.append('Ingredients', item.ingredients);
-                postData.append('MeatType', item.meatType);
-                postData.append('SpiceLevel', item.spice);
-                postData.append('OilLevel', item.oil);
-                postData.append('SaltLevel', item.salt);
-                postData.append('SugarLevel', item.sugar);
-                postData.append('ExternalPrice', item.price);
-                postData.append('IsHalal', item.dietary.includes('Halal'));
-                postData.append('IsVegetarian', item.dietary.includes('Vegetarian'));
-                postData.append('IsSubstituteDefault', item.role === 'Substitute Dish');
+                postData.append('Category', (item.mealType || 'LUNCH').toUpperCase());
+                postData.append('ImageUrl', item.imageUrl || '');
+                postData.append('Ingredients', item.ingredients || '');
+                postData.append('MeatType', item.meatType || 'CHICKEN');
+                postData.append('SpiceLevel', item.spice || 'MEDIUM');
+                postData.append('OilLevel', item.oil || 'MEDIUM');
+                postData.append('SaltLevel', item.salt || 'MEDIUM');
+                postData.append('SugarLevel', item.sugar || 'MEDIUM');
+                postData.append('ExternalPrice', item.externalPrice || 0);
+                postData.append('IsVegetarian', dietary.includes('Vegetarian') || dietary.includes('Vegan'));
+                postData.append('IsHalal', dietary.includes('Halal'));
+                postData.append('IsSubstituteDefault', item.dishRole === 'Substitute Dish');
                 const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
                 if (token) postData.append('__RequestVerificationToken', token);
 
@@ -342,16 +345,13 @@
                     .then(r => {
                         if (r.ok) {
                             toast('Food item saved to database.');
+                            location.reload();
                         } else {
-                            toast('Saved locally (DB sync failed).');
+                            toast('Error saving food to database.');
                         }
                     })
-                    .catch(() => toast('Saved locally (DB sync failed).'));
-
-                state.foods.unshift(item);
+                    .catch(() => toast('Error saving food to database.'));
             }
-            save();
-            renderFoodMaster();
         });
 
         $('#food-image-file').on('change', async function () {
