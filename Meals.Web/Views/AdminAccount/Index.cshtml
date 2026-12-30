@@ -56,19 +56,20 @@
     const ACC_KEY = 'smart_canteen_accounts_v1';
     let roleFilter = 'All';
 
-    let accounts = [
-        { id: 'ACC-1', name: 'Admin', email: 'admin@canteen.com', role: 'Admin', empMeta: '-', active: true, noShowCount: 0, warnedAfterSuspension: false, penaltyStatus: 'ACTIVE', suspendedUntil: null },
-        { id: 'ACC-2', name: 'Chef Kyaw', email: 'kitchen@canteen.com', role: 'Kitchen', empMeta: '-', active: true, noShowCount: 0, warnedAfterSuspension: false, penaltyStatus: 'ACTIVE', suspendedUntil: null },
-        { id: 'ACC-3', name: 'Mee Mee', email: 'mee@gmail.com', role: 'Employee', empMeta: 'EMP-70 / Banking', active: true, noShowCount: 2, warnedAfterSuspension: false, penaltyStatus: 'ACTIVE', suspendedUntil: null },
-        { id: 'ACC-4', name: 'Aye Aye', email: 'aye@gmail.com', role: 'External', empMeta: '-', active: true, noShowCount: 0, warnedAfterSuspension: false, penaltyStatus: 'ACTIVE', suspendedUntil: null }
-    ];
+    let accounts = (@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model ?? new object[0]))).map(u => ({
+        id: u.UserId ?? u.userId,
+        name: u.FullName ?? u.fullName ?? '',
+        email: u.Email ?? u.email ?? '',
+        role: (u.Role ?? u.role) === 'ADMIN' ? 'Admin' : (u.Role ?? u.role) === 'KITCHEN' ? 'Kitchen' : (u.Role ?? u.role) === 'EMPLOYEE' ? 'Employee' : 'External',
+        empMeta: (u.EmployeeId ?? u.employeeId) ? ((u.Department ?? u.department) ? `${u.EmployeeId ?? u.employeeId} / ${u.Department ?? u.department}` : (u.EmployeeId ?? u.employeeId)) : '-',
+        active: u.IsActive ?? u.isActive ?? true,
+        noShowCount: u.NoShowCount ?? u.noShowCount ?? 0,
+        warnedAfterSuspension: false,
+        penaltyStatus: (u.IsActive ?? u.isActive ?? true) ? 'ACTIVE' : 'TEMP_SUSPENDED',
+        suspendedUntil: null
+    }));
 
-    try {
-        const saved = JSON.parse(localStorage.getItem(ACC_KEY) || 'null');
-        if (Array.isArray(saved) && saved.length) accounts = saved;
-    } catch (_) {}
-
-    const saveAcc = () => { try { localStorage.setItem(ACC_KEY, JSON.stringify(accounts)); } catch (_) {} };
+    const saveAcc = () => {};
 
     function getAccountDisplayStatus(acc) {
         if (acc.penaltyStatus === 'PERMANENT_BANNED') return { label: 'Blocked', badgeCls: 'bg-rose-100 text-rose-800', sub: 'Auto Blocked' };
@@ -135,8 +136,30 @@
                 <div><label class="block text-xs font-semibold text-slate-600 mb-1">Initial Password</label><input name="password" type="password" required minlength="6" placeholder="At least 6 characters" class="w-full px-3 py-2 rounded-lg border text-xs" /></div>
             </div>
         `, fd => {
-            accounts.unshift({ id: 'ACC-' + Date.now(), name: fd.get('name'), email: fd.get('email'), role, empMeta: isEmp ? fd.get('empMeta') : '-', active: true, noShowCount: 0, warnedAfterSuspension: false, penaltyStatus: 'ACTIVE', suspendedUntil: null });
-            saveAcc(); renderAccounts(); toast(`${role} account created.`);
+            const postData = new FormData();
+            postData.append('FullName', fd.get('name'));
+            postData.append('Email', fd.get('email'));
+            postData.append('Password', fd.get('password'));
+            if (isEmp) {
+                const meta = (fd.get('empMeta') || '').toString();
+                const parts = meta.split('/');
+                postData.append('EmployeeId', parts[0].trim());
+                if (parts.length > 1) postData.append('Department', parts[1].trim());
+            }
+            const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+            if (token) postData.append('__RequestVerificationToken', token);
+
+            const url = isEmp ? '/AdminAccount/CreateEmployee' : '/AdminAccount/CreateKitchen';
+            fetch(url, { method: 'POST', body: postData })
+                .then(r => {
+                    if (r.ok) {
+                        toast(`${role} account saved to database.`);
+                        location.reload();
+                    } else {
+                        toast(`Error creating ${role} account.`);
+                    }
+                })
+                .catch(() => toast(`Error creating ${role} account.`));
         });
     }
 
