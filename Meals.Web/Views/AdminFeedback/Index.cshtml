@@ -1,0 +1,149 @@
+@{
+    ViewData["Title"] = "Customer Feedback";
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+}
+
+<div class="space-y-6">
+    <h1 class="text-2xl font-bold text-slate-900">Customer Feedback</h1>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">Total Feedbacks</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1">3</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">Average Rating</p>
+            <p class="text-2xl font-extrabold text-amber-600 mt-1">3.7 / 5</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">Positive (4★+)</p>
+            <p class="text-2xl font-extrabold text-emerald-700 mt-1">2</p>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
+            <p class="text-xs text-slate-500 font-medium">Needs Attention (≤2★)</p>
+            <p class="text-2xl font-extrabold text-rose-600 mt-1">1</p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex rounded-xl bg-white border border-slate-200 p-1">
+            <button type="button" onclick="filterFb('all', this)" class="fb-tab px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">All Meals</button>
+            <button type="button" onclick="filterFb('Breakfast', this)" class="fb-tab px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600">Breakfast</button>
+            <button type="button" onclick="filterFb('Lunch', this)" class="fb-tab px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600">Lunch</button>
+        </div>
+        <div class="flex items-center gap-2">
+            <select id="fb-rating" onchange="applyFbSearch()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold text-slate-700">
+                <option value="all">All Ratings</option>
+                <option value="high">4★ &amp; Above</option>
+                <option value="low">2★ &amp; Below</option>
+            </select>
+            <input id="fb-search" oninput="applyFbSearch()" type="text" placeholder="Search customer, dish or comment"
+                   class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 w-56 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+    </div>
+
+    <!-- Feedback Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="fb-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-3" data-meal="Lunch" data-rating="5">
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900 text-sm">Aye Aye</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700">External</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Lunch</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Dish: ကြက်သားဟင်း • Order: ORD-1001</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-amber-500">★★★★★ <span class="text-slate-700">5.0</span></p>
+                    <p class="text-[10px] text-slate-400">12/27/2026 12:40 PM</p>
+                </div>
+            </div>
+            <div class="bg-slate-50 rounded-xl px-4 py-3 text-xs text-slate-700">အရသာအရမ်းကောင်းတယ်။ ဆီမများဘဲ ဟင်းနံ့လည်းမွှေးတယ်။</div>
+            <div class="flex items-center justify-between pt-1">
+                <span class="fb-status px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700">Pending Review</span>
+                <button type="button" onclick="markResolved(this)" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Mark Resolved</button>
+            </div>
+        </div>
+
+        <div class="fb-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-3" data-meal="Lunch" data-rating="4">
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900 text-sm">Ko Zaw</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Employee</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700">Lunch</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Dish: ကြက်သားဟင်း • Order: ORD-1003</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-amber-500">★★★★☆ <span class="text-slate-700">4.0</span></p>
+                    <p class="text-[10px] text-slate-400">12/27/2026 12:25 PM</p>
+                </div>
+            </div>
+            <div class="bg-slate-50 rounded-xl px-4 py-3 text-xs text-slate-700">ပူပူနွေးနွေးရလို့ အဆင်ပြေပါတယ်။ ငရုတ်သီးအစပ်နည်းနည်းပိုထည့်ရင် ပိုကောင်းမယ်။</div>
+            <div class="flex items-center justify-between pt-1">
+                <span class="fb-status px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700">Pending Review</span>
+                <button type="button" onclick="markResolved(this)" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Mark Resolved</button>
+            </div>
+        </div>
+
+        <div class="fb-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-3" data-meal="Breakfast" data-rating="2">
+            <div class="flex items-start justify-between">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-slate-900 text-sm">Mee Mee</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700">Employee</span>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700">Breakfast</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Dish: ပဲဟင်း / Substitute • Order: ORD-1002</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-xs font-bold text-amber-500">★★☆☆☆ <span class="text-slate-700">2.0</span></p>
+                    <p class="text-[10px] text-slate-400">12/27/2026 09:10 AM</p>
+                </div>
+            </div>
+            <div class="bg-slate-50 rounded-xl px-4 py-3 text-xs text-slate-700">မနက်စာအတွက် ဆားနည်းနည်းပိုနေသလို ခံစားရတယ်။</div>
+            <div class="flex items-center justify-between pt-1">
+                <span class="fb-status px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700">Pending Review</span>
+                <button type="button" onclick="markResolved(this)" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700">Mark Resolved</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let currentMeal = 'all';
+    function filterFb(meal, btn) {
+        currentMeal = meal;
+        document.querySelectorAll('.fb-tab').forEach(b => {
+            b.className = 'fb-tab px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600';
+        });
+        btn.className = 'fb-tab px-4 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white';
+        applyFbSearch();
+    }
+    function applyFbSearch() {
+        const q = document.getElementById('fb-search').value.toLowerCase();
+        const r = document.getElementById('fb-rating').value;
+        document.querySelectorAll('.fb-card').forEach(card => {
+            const mealOk = currentMeal === 'all' || card.dataset.meal === currentMeal;
+            const rating = parseInt(card.dataset.rating, 10);
+            const ratingOk = r === 'all' || (r === 'high' && rating >= 4) || (r === 'low' && rating <= 2);
+            const textOk = !q || card.textContent.toLowerCase().includes(q);
+            card.style.display = (mealOk && ratingOk && textOk) ? '' : 'none';
+        });
+    }
+    function markResolved(btn) {
+        const card = btn.closest('.fb-card');
+        const status = card.querySelector('.fb-status');
+        status.textContent = 'Resolved';
+        status.className = 'fb-status px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700';
+        btn.textContent = 'Resolved';
+        btn.disabled = true;
+        btn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 text-xs font-semibold cursor-not-allowed';
+    }
+</script>
+}

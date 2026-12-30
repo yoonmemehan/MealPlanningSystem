@@ -1,3 +1,10 @@
+-- Ensure WalletBalance column exists (required by TblUser EF model)
+IF COL_LENGTH('dbo.TblUsers', 'WalletBalance') IS NULL
+BEGIN
+    ALTER TABLE dbo.TblUsers ADD WalletBalance DECIMAL(18, 2) NOT NULL CONSTRAINT DF_TblUsers_WalletBalance DEFAULT (0);
+END
+GO
+
 -- Default seed accounts for Admin, Kitchen, Employee, and External Customer
 -- Default password for all accounts: Password123!
 -- Note: AccountSecurity.Verify accepts SHA-256 hex and upgrades it automatically on first login.
