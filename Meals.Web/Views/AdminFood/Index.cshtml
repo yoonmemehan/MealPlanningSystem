@@ -322,8 +322,33 @@
                 state.foods = state.foods.map(x => x.id === existing.id ? item : x);
                 toast('Food item updated.');
             } else {
+                const postData = new FormData();
+                postData.append('Name', item.name);
+                postData.append('Category', item.meal);
+                postData.append('Ingredients', item.ingredients);
+                postData.append('MeatType', item.meatType);
+                postData.append('SpiceLevel', item.spice);
+                postData.append('OilLevel', item.oil);
+                postData.append('SaltLevel', item.salt);
+                postData.append('SugarLevel', item.sugar);
+                postData.append('ExternalPrice', item.price);
+                postData.append('IsHalal', item.dietary.includes('Halal'));
+                postData.append('IsVegetarian', item.dietary.includes('Vegetarian'));
+                postData.append('IsSubstituteDefault', item.role === 'Substitute Dish');
+                const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+                if (token) postData.append('__RequestVerificationToken', token);
+
+                fetch('/AdminFood/Create', { method: 'POST', body: postData })
+                    .then(r => {
+                        if (r.ok) {
+                            toast('Food item saved to database.');
+                        } else {
+                            toast('Saved locally (DB sync failed).');
+                        }
+                    })
+                    .catch(() => toast('Saved locally (DB sync failed).'));
+
                 state.foods.unshift(item);
-                toast('Food item added.');
             }
             save();
             renderFoodMaster();
