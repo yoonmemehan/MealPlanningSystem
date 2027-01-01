@@ -48,6 +48,24 @@ public class AdminMenuController : Controller
     }
 
     [HttpPost]
+    [IgnoreAntiforgeryToken]
+    public async Task<IActionResult> SaveWeekly([FromBody] List<SaveDailyMenuRequest>? items)
+    {
+        if (items is null || items.Count == 0)
+            return BadRequest(new { success = false, message = "No menu items provided." });
+
+        foreach (var item in items)
+        {
+            var res = await _api.PostAsync<ApiResponse<DailyMenuDto>>("api/admin/menu", item);
+            if (res?.Success != true)
+                return BadRequest(new { success = false, message = res?.Message ?? "Error saving menu." });
+        }
+
+        return Ok(new { success = true, message = "Weekly menu saved." });
+    }
+
+    [HttpPost]
+    [IgnoreAntiforgeryToken]
     public async Task<IActionResult> Publish(int menuId, bool isPublished)
     {
         var res = await _api.PatchAsync<ApiResponse<DailyMenuDto>>(

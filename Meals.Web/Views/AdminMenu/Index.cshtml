@@ -1,256 +1,496 @@
+@model List<SmartCateenManagement.Model.Menu.DailyMenuDto>
+@using System.Text.Json
+@using SmartCateenManagement.Model.Food
+@using SmartCateenManagement.Model.Menu
 @{
     Layout = "_AdminLayout";
     ViewData["Title"] = "Menu Management";
+    var targetDate = (DateOnly?)ViewBag.TargetDate ?? DateOnly.FromDateTime(DateTime.Today);
+    var upcoming = (ViewBag.UpcomingMenus as List<DailyMenuDto>) ?? new List<DailyMenuDto>();
+    var foods = (ViewBag.Foods as List<FoodDto>) ?? new List<FoodDto>();
+    var allMenus = Model.Concat(upcoming).ToList();
+    var byDate = allMenus.GroupBy(m => m.MenuDate).OrderBy(g => g.Key).ToList();
 }
 
 <section class="view-section space-y-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-            <h1 class="text-2xl font-bold text-slate-900">Menu Management</h1>
-            <p class="text-xs text-slate-500 mt-0.5 mm-text">Daily Menu, Upcoming Menus နှင့် Weekly Menu စီမံခြင်း</p>
-        </div>
+    <div>
+        <h1 class="text-2xl font-bold text-slate-900">Menu Management</h1>
+        <p class="text-xs text-slate-500 mm-text mt-0.5">Daily Menu, Upcoming Menus နှင့် Weekly Menu စီမံခြင်း</p>
     </div>
 
+    @if (TempData["Error"] != null)
+    {
+        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold">@TempData["Error"]</div>
+    }
+    @if (TempData["Success"] != null)
+    {
+        <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">@TempData["Success"]</div>
+    }
+
+    @Html.AntiForgeryToken()
+
     <!-- Daily Menu -->
-    <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b flex items-center justify-between">
-            <h2 class="text-sm font-bold text-slate-900">Daily Menu (<span id="daily-date-label">12/27/2026</span>)</h2>
-            <span class="text-xs text-slate-500">Today</span>
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="text-sm font-bold text-slate-900">Daily Menu (@targetDate.ToString("MM/dd/yyyy"))</h2>
+            <span class="text-xs text-slate-400 font-semibold">Today</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase border-b">
-                    <tr>
-                        <th class="px-4 py-3">Date</th>
-                        <th class="px-4 py-3">Photo</th>
-                        <th class="px-4 py-3">Meal</th>
-                        <th class="px-4 py-3">Main Dishes &amp; Ingredients</th>
-                        <th class="px-4 py-3">Substitute Dishes &amp; Ingredients</th>
-                        <th class="px-4 py-3">Cutoff</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Action</th>
+                <thead>
+                    <tr class="border-b text-[11px] text-slate-400 uppercase">
+                        <th class="py-2 pr-3">DATE</th>
+                        <th class="py-2 pr-3">PHOTO</th>
+                        <th class="py-2 pr-3">MEAL</th>
+                        <th class="py-2 pr-3">MAIN DISHES &amp; INGREDIENTS</th>
+                        <th class="py-2 pr-3">SUBSTITUTE DISHES &amp; INGREDIENTS</th>
+                        <th class="py-2 pr-3">CUTOFF</th>
+                        <th class="py-2 pr-3">STATUS</th>
+                        <th class="py-2 text-right">ACTION</th>
                     </tr>
                 </thead>
-                <tbody id="daily-tbody" class="divide-y divide-slate-100"></tbody>
+                <tbody class="divide-y divide-slate-100">
+                    @if (Model.Count == 0)
+                    {
+                        <tr><td colspan="8" class="py-6 text-center text-slate-400">No daily menu scheduled for today.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var m in Model)
+                        {
+                            var img = m.MainDishes.FirstOrDefault()?.Food?.ImageUrl;
+                            <tr class="upcoming-row" data-upcoming-date="@m.MenuDate.ToString("yyyy-MM-dd")">
+                                <td class="py-3 pr-3 font-medium text-slate-700">@m.MenuDate.ToString("yyyy-MM-dd")</td>
+                                <td class="py-3 pr-3">
+                                    @if (!string.IsNullOrEmpty(img))
+                                    {
+                                        <img src="@img" class="w-10 h-10 rounded-lg object-cover border" />
+                                    }
+                                    else
+                                    {
+                                        <div class="w-10 h-10 rounded-lg bg-slate-100 text-[10px] text-slate-400 flex items-center justify-center">No Img</div>
+                                    }
+                                </td>
+                                <td class="py-3 pr-3 font-bold text-slate-800">@m.MealType.ToUpper()</td>
+                                <td class="py-3 pr-3">
+                                    @if (m.MainDishes.Count == 0)
+                                    {
+                                        <span class="text-slate-400">-</span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var d in m.MainDishes)
+                                        {
+                                            <div class="font-semibold text-slate-800 mm-text">@d.Food?.Name</div>
+                                            @if (!string.IsNullOrEmpty(d.Food?.Ingredients))
+                                            {
+                                                <div class="text-[11px] text-slate-500">ပါဝင်ပစ္စည်း: @d.Food.Ingredients</div>
+                                            }
+                                        }
+                                    }
+                                </td>
+                                <td class="py-3 pr-3">
+                                    @if (m.SubstituteDishes.Count == 0)
+                                    {
+                                        <span class="text-slate-400">-</span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var d in m.SubstituteDishes)
+                                        {
+                                            <div class="font-semibold text-slate-800 mm-text">@d.Food?.Name</div>
+                                            @if (!string.IsNullOrEmpty(d.Food?.Ingredients))
+                                            {
+                                                <div class="text-[11px] text-slate-500">ပါဝင်ပစ္စည်း: @d.Food.Ingredients</div>
+                                            }
+                                        }
+                                    }
+                                </td>
+                                <td class="py-3 pr-3 text-slate-600">@m.CutoffTime.ToString("yyyy-MM-dd hh:mm tt")</td>
+                                <td class="py-3 pr-3">
+                                    @if (m.IsPublished)
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Published</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">Draft</span>
+                                    }
+                                </td>
+                                <td class="py-3 text-right whitespace-nowrap">
+                                    <button type="button" onclick="openWeeklyModal()" class="px-3 py-1 rounded-lg border bg-white font-semibold mr-1">Edit</button>
+                                    <button type="button" onclick="togglePublish(@m.MenuId, @(!m.IsPublished ? "true" : "false"))" class="px-3 py-1 rounded-lg border bg-white font-semibold">@(m.IsPublished ? "Unpublish" : "Publish")</button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
             </table>
         </div>
     </div>
 
     <!-- Upcoming Menus -->
-    <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b flex items-center justify-between">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex items-center justify-between mb-4">
             <h2 class="text-sm font-bold text-slate-900">Upcoming Menus</h2>
-            <span class="text-xs text-slate-500">Scheduled</span>
+            <span class="text-xs text-slate-400 font-semibold">Scheduled</span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase border-b">
-                    <tr>
-                        <th class="px-4 py-3">Date</th>
-                        <th class="px-4 py-3">Photo</th>
-                        <th class="px-4 py-3">Meal</th>
-                        <th class="px-4 py-3">Main Dishes &amp; Ingredients</th>
-                        <th class="px-4 py-3">Substitute Dishes &amp; Ingredients</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Action</th>
+                <thead>
+                    <tr class="border-b text-[11px] text-slate-400 uppercase">
+                        <th class="py-2 pr-3">DATE</th>
+                        <th class="py-2 pr-3">PHOTO</th>
+                        <th class="py-2 pr-3">MEAL</th>
+                        <th class="py-2 pr-3">MAIN DISHES &amp; INGREDIENTS</th>
+                        <th class="py-2 pr-3">SUBSTITUTE DISHES &amp; INGREDIENTS</th>
+                        <th class="py-2 pr-3">STATUS</th>
+                        <th class="py-2 text-right">ACTION</th>
                     </tr>
                 </thead>
-                <tbody id="upcoming-tbody" class="divide-y divide-slate-100"></tbody>
+                <tbody class="divide-y divide-slate-100">
+                    @if (upcoming.Count == 0)
+                    {
+                        <tr><td colspan="7" class="py-6 text-center text-slate-400">No upcoming menus scheduled.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var m in upcoming)
+                        {
+                            var img = m.MainDishes.FirstOrDefault()?.Food?.ImageUrl;
+                            <tr class="upcoming-row" data-upcoming-date="@m.MenuDate.ToString("yyyy-MM-dd")">
+                                <td class="py-3 pr-3 font-medium text-slate-700">@m.MenuDate.ToString("yyyy-MM-dd")</td>
+                                <td class="py-3 pr-3">
+                                    @if (!string.IsNullOrEmpty(img))
+                                    {
+                                        <img src="@img" class="w-10 h-10 rounded-lg object-cover border" />
+                                    }
+                                    else
+                                    {
+                                        <div class="w-10 h-10 rounded-lg bg-slate-100 text-[10px] text-slate-400 flex items-center justify-center">No Img</div>
+                                    }
+                                </td>
+                                <td class="py-3 pr-3 font-bold text-slate-800">@m.MealType.ToUpper()</td>
+                                <td class="py-3 pr-3">
+                                    @foreach (var d in m.MainDishes)
+                                    {
+                                        <div class="font-semibold text-slate-800 mm-text">@d.Food?.Name</div>
+                                        @if (!string.IsNullOrEmpty(d.Food?.Ingredients))
+                                        {
+                                            <div class="text-[11px] text-slate-500">ပါဝင်ပစ္စည်း: @d.Food.Ingredients</div>
+                                        }
+                                    }
+                                </td>
+                                <td class="py-3 pr-3">
+                                    @if (m.SubstituteDishes.Count == 0)
+                                    {
+                                        <span class="text-slate-400">-</span>
+                                    }
+                                    else
+                                    {
+                                        @foreach (var d in m.SubstituteDishes)
+                                        {
+                                            <div class="font-semibold text-slate-800 mm-text">@d.Food?.Name</div>
+                                        }
+                                    }
+                                </td>
+                                <td class="py-3 pr-3">
+                                    @if (m.IsPublished)
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Published</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">Draft</span>
+                                    }
+                                </td>
+                                <td class="py-3 text-right">
+                                    <button type="button" onclick="togglePublish(@m.MenuId, @(!m.IsPublished ? "true" : "false"))" class="px-3 py-1 rounded-lg border bg-white font-semibold">@(m.IsPublished ? "Unpublish" : "Publish")</button>
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
             </table>
         </div>
     </div>
 
     <!-- Weekly Menu -->
-    <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 class="text-sm font-bold text-slate-900">Weekly Menu</h2>
             <div class="flex items-center gap-2">
-                <select id="week-range" class="px-3 py-1.5 rounded-lg border bg-slate-50 text-xs font-semibold">
-                    <option value="Dec 28, 2026 - Jan 1, 2027">Dec 28, 2026 - Jan 1, 2027</option>
-                    <option value="Jan 4, 2027 - Jan 8, 2027">Jan 4, 2027 - Jan 8, 2027</option>
-                </select>
-                <button type="button" id="open-create-weekly" class="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold">+ Create Weekly</button>
-                <button type="button" id="publish-weekly-btn" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">Publish Week</button>
+                <button type="button" onclick="openWeeklyModal()" class="px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold">+ Create Weekly</button>
+                <button type="button" onclick="publishAllWeek()" class="px-3 py-1.5 rounded-lg bg-teal-700 hover:bg-teal-800 text-white text-xs font-semibold">Publish Week</button>
             </div>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs">
-                <thead class="bg-slate-50 text-slate-500 uppercase border-b">
-                    <tr>
-                        <th class="px-4 py-3">Day</th>
-                        <th class="px-4 py-3">Breakfast</th>
-                        <th class="px-4 py-3">Lunch</th>
-                        <th class="px-4 py-3">Cutoff</th>
-                        <th class="px-4 py-3">Status</th>
-                        <th class="px-4 py-3 text-right">Action</th>
+                <thead>
+                    <tr class="border-b text-[11px] text-slate-400 uppercase">
+                        <th class="py-2 pr-3">DAY</th>
+                        <th class="py-2 pr-3">BREAKFAST</th>
+                        <th class="py-2 pr-3">LUNCH</th>
+                        <th class="py-2 pr-3">CUTOFF</th>
+                        <th class="py-2 pr-3">STATUS</th>
+                        <th class="py-2 text-right">ACTION</th>
                     </tr>
                 </thead>
-                <tbody id="weekly-tbody" class="divide-y divide-slate-100"></tbody>
+                <tbody class="divide-y divide-slate-100">
+                    @if (byDate.Count == 0)
+                    {
+                        <tr><td colspan="6" class="py-6 text-center text-slate-400">No weekly menu scheduled. Click + Create Weekly to add.</td></tr>
+                    }
+                    else
+                    {
+                        @foreach (var g in byDate)
+                        {
+                            var bf = g.FirstOrDefault(x => x.MealType.Equals("BREAKFAST", StringComparison.OrdinalIgnoreCase));
+                            var ln = g.FirstOrDefault(x => x.MealType.Equals("LUNCH", StringComparison.OrdinalIgnoreCase));
+                            var isPub = (bf?.IsPublished ?? false) || (ln?.IsPublished ?? false);
+                            var targetMenuId = bf?.MenuId ?? ln?.MenuId ?? 0;
+                            <tr class="weekly-row" data-week-date="@g.Key.ToString("yyyy-MM-dd")">
+                                <td class="py-3 pr-3 font-bold text-slate-800">@g.Key.ToString("ddd (yyyy-MM-dd)")</td>
+                                <td class="py-3 pr-3">
+                                    <div class="font-semibold text-slate-800 mm-text">@(bf?.MainDishes.FirstOrDefault()?.Food?.Name ?? "-")</div>
+                                </td>
+                                <td class="py-3 pr-3">
+                                    <div class="font-semibold text-slate-800 mm-text">@(ln?.MainDishes.FirstOrDefault()?.Food?.Name ?? "-")</div>
+                                    @if (ln?.SubstituteDishes.FirstOrDefault()?.Food?.Name is string subName)
+                                    {
+                                        <div class="text-[11px] text-slate-400">(@subName)</div>
+                                    }
+                                </td>
+                                <td class="py-3 pr-3 text-slate-600">@g.Key.ToString("yyyy-MM-dd") 08:30 AM</td>
+                                <td class="py-3 pr-3">
+                                    @if (isPub)
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Published</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">Draft</span>
+                                    }
+                                </td>
+                                <td class="py-3 text-right">
+                                    @if (targetMenuId > 0)
+                                    {
+                                        <button type="button" onclick="togglePublish(@targetMenuId, @(!isPub ? "true" : "false"))" class="px-3 py-1 rounded-lg border bg-white font-semibold">@(isPub ? "Unpublish" : "Publish")</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
             </table>
         </div>
     </div>
 </section>
 
-<!-- Modal -->
-<div id="menu-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-4">
-    <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
-        <div class="px-5 py-4 border-b flex items-center justify-between">
-            <h3 id="menu-modal-title" class="font-bold text-sm">Modal</h3>
-            <button id="close-menu-modal" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
-        </div>
-        <form id="menu-modal-form" class="p-5 space-y-3 overflow-y-auto"></form>
-    </div>
-</div>
-
 @section Scripts {
 <script>
-    const MENU_KEY = 'smart_canteen_menu_v1';
-    const SYNC_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+    const foods = @Html.Raw(JsonSerializer.Serialize(foods));
+    const foodOptions = foods.map(f => `<option value="${f.foodId ?? f.FoodId}">${f.name ?? f.Name}</option>`).join('');
 
-    let menuState = {
-        dailyDate: '12/27/2026',
-        weekRange: 'Dec 28, 2026 - Jan 1, 2027',
-        foods: [
-            { id: 'F-0', name: 'မုန့်ဟင်းခါး', ingredients: 'Fish broth, rice noodles, lemongrass, banana stem', active: true, imageUrl: '' },
-            { id: 'F-1', name: 'ကြက်သားဟင်း', ingredients: 'Chicken, onions, garlic, ginger, turmeric', active: true, imageUrl: '' },
-            { id: 'F-2', name: 'ပုစွန်ချဉ်စပ်', ingredients: 'Shrimp/prawns, tamarind, chili, garlic', active: true, imageUrl: '' },
-            { id: 'F-3', name: 'ပဲဟင်း / Substitute', ingredients: 'Yellow lentils, garlic, curry leaves', active: true, imageUrl: '' }
-        ],
-        dailyMenu: [
-            { id: 'D-1', date: '12/27/2026', imageUrl: '', meal: 'BREAKFAST', mains: ['မုန့်ဟင်းခါး'], subs: ['ပဲဟင်း / Substitute'], cutoff: '12/27/2026 09:30 AM', published: true },
-            { id: 'D-2', date: '12/27/2026', imageUrl: '', meal: 'LUNCH', mains: ['ကြက်သားဟင်း'], subs: ['ပုစွန်ချဉ်စပ်'], cutoff: '12/27/2026 11:30 AM', published: true }
-        ],
-        upcomingMenu: [],
-        weeklyMenu: [
-            { day: 'Mon', brkImageUrl: '', lncImageUrl: '', brkMain: 'မုန့်ဟင်းခါး', brkSub: '', lncMain: 'ကြက်သားဟင်း', lncSub: 'ပဲဟင်း / Substitute', cutoff: '12/28/2026 08:30 AM', published: true },
-            { day: 'Tue', brkImageUrl: '', lncImageUrl: '', brkMain: 'မုန့်ဟင်းခါး', brkSub: '', lncMain: 'ပုစွန်ချဉ်စပ်', lncSub: 'ပဲဟင်း / Substitute', cutoff: '12/29/2026 08:30 AM', published: false },
-            { day: 'Wed', brkImageUrl: '', lncImageUrl: '', brkMain: 'မုန့်ဟင်းခါး', brkSub: '', lncMain: 'ကြက်သားဟင်း', lncSub: 'ပဲဟင်း / Substitute', cutoff: '12/30/2026 08:30 AM', published: false },
-            { day: 'Thu', brkImageUrl: '', lncImageUrl: '', brkMain: 'မုန့်ဟင်းခါး', brkSub: '', lncMain: 'ပုစွန်ချဉ်စပ်', lncSub: 'ပဲဟင်း / Substitute', cutoff: '12/31/2026 08:30 AM', published: false },
-            { day: 'Fri', brkImageUrl: '', lncImageUrl: '', brkMain: 'မုန့်ဟင်းခါး', brkSub: '', lncMain: 'ကြက်သားဟင်း', lncSub: 'ပဲဟင်း / Substitute', cutoff: '01/01/2027 08:30 AM', published: false }
-        ]
-    };
-
-    try {
-        const saved = JSON.parse(localStorage.getItem(MENU_KEY) || 'null');
-        if (saved && Array.isArray(saved.weeklyMenu)) menuState = Object.assign(menuState, saved);
-    } catch (_) {}
-
-    const saveMenu = () => { try { localStorage.setItem(MENU_KEY, JSON.stringify(menuState)); } catch (_) {} };
-    const findFood = name => menuState.foods.find(f => f.name === name);
-    const menuBadge = pub => pub
-        ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-semibold">Published</span>'
-        : '<span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[11px] font-semibold">Draft</span>';
-
-    function menuThumbHtml(row) {
-        const fallback = (row.mains || []).map(n => findFood(n)?.imageUrl).find(Boolean) || '';
-        const src = row.imageUrl || fallback;
-        if (!src) return '<div class="w-14 h-11 rounded-lg bg-slate-100 border flex items-center justify-center text-[10px] text-slate-400">No Img</div>';
-        return `<img src="${src}" alt="${row.meal}" class="w-14 h-11 rounded-lg object-cover border shrink-0" />`;
+    async function publishAllWeek() {
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        const menuIds = @Html.Raw(JsonSerializer.Serialize(allMenus.Where(m => !m.IsPublished).Select(m => m.MenuId).ToList()));
+        if (menuIds.length === 0) { alert('All menus are already published.'); return; }
+        await Promise.all(menuIds.map(id => {
+            const fd = new FormData();
+            fd.append('menuId', id);
+            fd.append('isPublished', 'true');
+            if (token) fd.append('__RequestVerificationToken', token);
+            return fetch('/AdminMenu/Publish', { method: 'POST', body: fd });
+        }));
+        location.reload();
     }
 
-    function weeklySlotHtml(mainName, subName, customUrl = '') {
-        const src = customUrl || findFood(mainName)?.imageUrl || findFood(subName)?.imageUrl || '';
-        const thumb = src
-            ? `<img src="${src}" alt="${mainName || subName || 'Food'}" class="w-11 h-11 rounded-lg object-cover border shrink-0" />`
-            : `<div class="w-11 h-11 rounded-lg bg-slate-100 border flex items-center justify-center text-[9px] text-slate-400 shrink-0">No Img</div>`;
-        return `
-            <div class="flex items-center gap-2.5">
-                ${thumb}
-                <div class="min-w-0">
-                    <div class="font-semibold text-slate-900 mm-text truncate">${mainName || '-'}</div>
-                    ${subName ? `<div class="text-[11px] text-slate-400 mm-text truncate">(${subName})</div>` : ''}
+    async function togglePublish(menuId, isPublished) {
+        const token = document.querySelector('input[name="__RequestVerificationToken"]')?.value;
+        const fd = new FormData();
+        fd.append('menuId', menuId);
+        fd.append('isPublished', isPublished);
+        if (token) fd.append('__RequestVerificationToken', token);
+        await fetch('/AdminMenu/Publish', { method: 'POST', body: fd });
+        location.reload();
+    }
+
+    function openWeeklyModal() {
+        const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+        const now = new Date();
+        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const endDt = new Date(now);
+        endDt.setDate(now.getDate() + 4);
+        const endIso = `${endDt.getFullYear()}-${String(endDt.getMonth() + 1).padStart(2, '0')}-${String(endDt.getDate()).padStart(2, '0')}`;
+
+        $('#weekly-modal').remove();
+        $('body').append(`
+            <div id="weekly-modal" class="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+                <div class="bg-white rounded-2xl shadow-xl w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+                    <div class="flex items-center justify-between border-b pb-3">
+                        <h3 class="text-base font-bold text-slate-900">Create Weekly Menu (Per Day Photos)</h3>
+                        <button type="button" onclick="$('#weekly-modal').remove()" class="text-slate-400 hover:text-slate-700 text-xl">&times;</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input id="wk-cld-name" placeholder="Cloudinary Cloud Name" class="px-3 py-2 rounded-lg border text-xs" />
+                        <input id="wk-cld-preset" placeholder="Unsigned Upload Preset" class="px-3 py-2 rounded-lg border text-xs" />
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Week Start Date</label>
+                            <input id="weekly-range" type="date" value="${todayIso}" class="w-full px-3 py-2 rounded-lg border text-xs" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Week End Date</label>
+                            <input id="weekly-end" type="date" value="${endIso}" class="w-full px-3 py-2 rounded-lg border text-xs" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Breakfast Cutoff</label>
+                            <input id="wk-bf-cutoff" type="time" value="09:30" class="w-full px-3 py-2 rounded-lg border text-xs" />
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Lunch Cutoff</label>
+                            <input id="wk-ln-cutoff" type="time" value="11:30" class="w-full px-3 py-2 rounded-lg border text-xs" />
+                        </div>
+                    </div>
+                    <div class="space-y-3">
+                        ${days.map((d, i) => `
+                            <div class="p-3 rounded-xl border bg-slate-50/60 space-y-2">
+                                <div class="flex items-center justify-between">
+                                    <span class="text-xs font-bold text-slate-800">${d}</span>
+                                    <span class="text-[11px] text-slate-500">08:30 AM Cutoff</span>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <select id="wk-bf-${i}" class="px-2.5 py-2 rounded-lg border bg-white text-xs">
+                                        <option value="">-- Breakfast Main --</option>
+                                        ${foodOptions}
+                                    </select>
+                                    <select id="wk-bf-sub-${i}" class="px-2.5 py-2 rounded-lg border bg-white text-xs">
+                                        <option value="">Brk Sub: None</option>
+                                        ${foodOptions}
+                                    </select>
+                                    <select id="wk-ln-${i}" class="px-2.5 py-2 rounded-lg border bg-white text-xs">
+                                        <option value="">-- Lunch Main --</option>
+                                        ${foodOptions}
+                                    </select>
+                                    <select id="wk-ln-sub-${i}" class="px-2.5 py-2 rounded-lg border bg-white text-xs">
+                                        <option value="">Lunch Sub: None</option>
+                                        ${foodOptions}
+                                    </select>
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                    <div class="p-2 rounded-lg bg-amber-50/70 border border-amber-200 space-y-1">
+                                        <div class="text-[11px] font-semibold text-amber-900">${d} Breakfast Photo</div>
+                                        <input type="file" accept="image/*" class="block w-full text-[11px]" />
+                                        <input id="wk-bf-url-${i}" placeholder="Breakfast Photo URL" class="w-full px-2 py-1 rounded border bg-white text-[11px]" />
+                                    </div>
+                                    <div class="p-2 rounded-lg bg-emerald-50/70 border border-emerald-200 space-y-1">
+                                        <div class="text-[11px] font-semibold text-emerald-900">${d} Lunch Photo</div>
+                                        <input type="file" accept="image/*" class="block w-full text-[11px]" />
+                                        <input id="wk-ln-url-${i}" placeholder="Lunch Photo URL" class="w-full px-2 py-1 rounded border bg-white text-[11px]" />
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <div class="flex items-center justify-between pt-3 border-t">
+                        <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                            <input id="wk-publish-now" type="checkbox" checked class="rounded border-slate-300 text-blue-600" />
+                            <span>Publish Week Immediately</span>
+                        </label>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="$('#weekly-modal').remove()" class="px-4 py-2 rounded-lg border text-xs font-semibold">Cancel</button>
+                            <button type="button" id="save-weekly-modal" onclick="saveWeekly()" class="px-4 py-2 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-semibold">Create Week</button>
+                        </div>
+                    </div>
                 </div>
             </div>
-        `;
+        `);
     }
 
-    function dishListHtml(names) {
-        if (!names || !names.length) return '<span class="text-slate-400">-</span>';
-        return `<div class="space-y-1.5">${names.map(name => {
-            const f = findFood(name);
-            return `
-                <div>
-                    <div class="font-semibold text-slate-900 mm-text">${name}</div>
-                    <div class="text-[11px] text-slate-500 mm-text">ပါဝင်ပစ္စည်း: ${f?.ingredients || '-'}</div>
-                </div>
-            `;
-        }).join('')}</div>`;
+    async function saveWeekly() {
+        $('#save-weekly-modal').prop('disabled', true).text('Saving...');
+        const rangeStr = ($('#weekly-range').val() || '').trim();
+        const endStr = ($('#weekly-end').val() || '').trim();
+        if (rangeStr) localStorage.setItem('wk_filter_start', rangeStr);
+        if (endStr) localStorage.setItem('wk_filter_end', endStr);
+        const parsed = new Date(rangeStr + 'T00:00:00');
+        const start = isNaN(parsed.getTime()) ? new Date() : parsed;
+        const isPub = $('#wk-publish-now').is(':checked');
+        const bfCutoff = ($('#wk-bf-cutoff').val() || '09:30') + ':00';
+        const lnCutoff = ($('#wk-ln-cutoff').val() || '11:30') + ':00';
+        const items = [];
+
+        for (let i = 0; i < 5; i++) {
+            const dt = new Date(start);
+            dt.setDate(start.getDate() + i);
+            const menuDate = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+            const bfId = parseInt($(`#wk-bf-${i}`).val() || '0', 10);
+            const bfSubId = parseInt($(`#wk-bf-sub-${i}`).val() || '0', 10);
+            const lnId = parseInt($(`#wk-ln-${i}`).val() || '0', 10);
+            const lnSubId = parseInt($(`#wk-ln-sub-${i}`).val() || '0', 10);
+
+            if (bfId > 0) {
+                items.push({
+                    menuDate,
+                    mealType: 'BREAKFAST',
+                    cutoffTime: `${menuDate}T${bfCutoff}`,
+                    isPublished: isPub,
+                    mainFoodIds: [bfId],
+                    substituteFoodIds: bfSubId > 0 ? [bfSubId] : []
+                });
+            }
+            if (lnId > 0) {
+                items.push({
+                    menuDate,
+                    mealType: 'LUNCH',
+                    cutoffTime: `${menuDate}T${lnCutoff}`,
+                    isPublished: isPub,
+                    mainFoodIds: [lnId],
+                    substituteFoodIds: lnSubId > 0 ? [lnSubId] : []
+                });
+            }
+        }
+
+        if (items.length === 0) {
+            alert('Please select at least one dish.');
+            $('#save-weekly-modal').prop('disabled', false).text('Create Week');
+            return;
+        }
+
+        try {
+            const res = await fetch('/AdminMenu/SaveWeekly', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(items)
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || data.success === false) {
+                alert(data.message || `Save failed (HTTP ${res.status})`);
+                $('#save-weekly-modal').prop('disabled', false).text('Create Week');
+                return;
+            }
+            $('#weekly-modal').remove();
+            location.reload();
+        } catch (e) {
+            alert('Error: ' + e.message);
+            $('#save-weekly-modal').prop('disabled', false).text('Create Week');
+        }
     }
-
-    function renderMenuManagement() {
-        $('#daily-date-label').text(menuState.dailyDate);
-        $('#week-range').val(menuState.weekRange);
-
-        $('#daily-tbody').html(menuState.dailyMenu.map(r => `
-            <tr class="hover:bg-slate-50/70">
-                <td class="px-4 py-3 align-top whitespace-nowrap">${r.date}</td>
-                <td class="px-4 py-3 align-top">${menuThumbHtml(r)}</td>
-                <td class="px-4 py-3 align-top font-semibold text-slate-800">${r.meal}</td>
-                <td class="px-4 py-3 align-top">${dishListHtml(r.mains)}</td>
-                <td class="px-4 py-3 align-top">${dishListHtml(r.subs)}</td>
-                <td class="px-4 py-3 align-top whitespace-nowrap text-slate-600">${r.cutoff}</td>
-                <td class="px-4 py-3 align-top">${menuBadge(r.published)}</td>
-                <td class="px-4 py-3 align-top text-right whitespace-nowrap space-x-1.5">
-                    <button type="button" data-toggle-daily="${r.id}" class="px-3 py-1 rounded-lg border bg-white font-semibold">${r.published ? 'Unpublish' : 'Publish'}</button>
-                </td>
-            </tr>
-        `).join(''));
-
-        $('#upcoming-tbody').html(menuState.upcomingMenu.length ? menuState.upcomingMenu.map(r => `
-            <tr class="hover:bg-slate-50/70">
-                <td class="px-4 py-3 align-top whitespace-nowrap">${r.date}</td>
-                <td class="px-4 py-3 align-top">${menuThumbHtml(r)}</td>
-                <td class="px-4 py-3 align-top font-semibold text-slate-800">${r.meal}</td>
-                <td class="px-4 py-3 align-top">${dishListHtml(r.mains)}</td>
-                <td class="px-4 py-3 align-top">${dishListHtml(r.subs)}</td>
-                <td class="px-4 py-3 align-top">${menuBadge(r.published)}</td>
-                <td class="px-4 py-3 align-top text-right whitespace-nowrap space-x-1.5">
-                    <button type="button" data-toggle-upcoming="${r.id}" class="px-3 py-1 rounded-lg border bg-white font-semibold">${r.published ? 'Unpublish' : 'Publish'}</button>
-                </td>
-            </tr>
-        `).join('') : `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No upcoming menus scheduled.</td></tr>`);
-
-        $('#weekly-tbody').html(menuState.weeklyMenu.map(w => `
-            <tr class="hover:bg-slate-50/70">
-                <td class="px-4 py-3 font-bold">${w.day}</td>
-                <td class="px-4 py-3">${weeklySlotHtml(w.brkMain, w.brkSub, w.brkImageUrl || '')}</td>
-                <td class="px-4 py-3">${weeklySlotHtml(w.lncMain, w.lncSub, w.lncImageUrl || '')}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-slate-600">${w.cutoff}</td>
-                <td class="px-4 py-3">${menuBadge(w.published)}</td>
-                <td class="px-4 py-3 text-right whitespace-nowrap space-x-1.5">
-                    <button type="button" data-toggle-weekly="${w.day}" class="px-3 py-1 rounded-lg border bg-white font-semibold">${w.published ? 'Unpublish' : 'Publish'}</button>
-                </td>
-            </tr>
-        `).join(''));
-    }
-
     $(function () {
-        renderMenuManagement();
-
-        $(document).on('click', '[data-toggle-daily]', function () {
-            const r = menuState.dailyMenu.find(x => x.id === $(this).data('toggle-daily'));
-            if (r) { r.published = !r.published; saveMenu(); renderMenuManagement(); }
-        });
-
-        $(document).on('click', '[data-toggle-upcoming]', function () {
-            const r = menuState.upcomingMenu.find(x => x.id === $(this).data('toggle-upcoming'));
-            if (r) { r.published = !r.published; saveMenu(); renderMenuManagement(); }
-        });
-
-        $('#week-range').on('change', function () {
-            menuState.weekRange = $(this).val();
-            saveMenu(); renderMenuManagement();
-        });
-
-        $('#publish-weekly-btn').on('click', () => {
-            menuState.weeklyMenu.forEach(w => w.published = true);
-            saveMenu(); renderMenuManagement(); toast('Weekly menu published.');
-        });
-
-        $(document).on('click', '[data-toggle-weekly]', function () {
-            const w = menuState.weeklyMenu.find(x => x.day === $(this).data('toggle-weekly'));
-            if (w) { w.published = !w.published; saveMenu(); renderMenuManagement(); }
-        });
+        const s = localStorage.getItem('wk_filter_start');
+        const e = localStorage.getItem('wk_filter_end');
+        if (s && e) {
+            $('.weekly-row').each(function () {
+                const d = $(this).data('week-date');
+                if (d < s || d > e) $(this).hide();
+            });
+            $('.upcoming-row').each(function () {
+                const d = $(this).data('upcoming-date');
+                if (d < s || d > e) $(this).hide();
+            });
+        }
     });
 </script>
 }

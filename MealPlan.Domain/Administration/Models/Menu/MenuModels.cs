@@ -46,7 +46,7 @@ public class SaveDailyMenuRequest
     [Required, MinLength(1), MaxLength(2)]
     public List<int> MainFoodIds { get; set; } = new();
 
-    [Required, MinLength(1), MaxLength(2)]
+    [MaxLength(2)]
     public List<int> SubstituteFoodIds { get; set; } = new();
 }
 

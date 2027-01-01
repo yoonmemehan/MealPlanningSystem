@@ -39,14 +39,29 @@
     const fmtMMK = n => `${Number(n || 0).toLocaleString()} MMK`;
     let charts = {};
 
+    const serverModel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model ?? new SmartCateenManagement.Model.Admin.AdminDashboardDto()));
+    const summary = serverModel.Summary ?? serverModel.summary ?? {};
+    const trendList = serverModel.DailyOrderTrend ?? serverModel.dailyOrderTrend ?? [];
+    const topList = serverModel.TopRatedFoods ?? serverModel.topRatedFoods ?? [];
+
     const dashData = {
         externalPriceMMK: 6500,
+        todayOrders: summary.TodayOrders ?? summary.todayOrders ?? 0,
+        monthlyOrders: summary.MonthlyOrders ?? summary.monthlyOrders ?? 0,
+        externalRevenue: summary.ExternalSalesRevenue ?? summary.externalSalesRevenue ?? 0,
+        skippedCount: summary.SkippedMealsCount ?? summary.skippedMealsCount ?? 0,
         meals: [
-            { name: 'မုန့်ဟင်းခါး', type: 'Breakfast', prepared: 0, preOrders: 0, walkInEmp: 0, empServed: 0, skippedNoShow: 0, externalSold: 0 },
-            { name: 'ကြက်သားဟင်း', type: 'Lunch', prepared: 0, preOrders: 0, walkInEmp: 0, empServed: 0, skippedNoShow: 0, externalSold: 0 }
+            { name: 'Breakfast', type: 'Breakfast', prepared: summary.TodayOrders ?? summary.todayOrders ?? 0, preOrders: summary.TodayOrders ?? summary.todayOrders ?? 0, walkInEmp: 0, empServed: 0, skippedNoShow: summary.SkippedMealsCount ?? summary.skippedMealsCount ?? 0, externalSold: 0 },
+            { name: 'Lunch', type: 'Lunch', prepared: 0, preOrders: 0, walkInEmp: 0, empServed: 0, skippedNoShow: 0, externalSold: 0 }
         ],
-        dailyTrend: { labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'], orders: [0, 0, 0, 0, 0] },
-        topRated: { labels: ['မုန့်ဟင်းခါး', 'ကြက်သားဟင်း', 'ပုစွန်ချဉ်စပ်'], ratings: [0, 0, 0] }
+        dailyTrend: {
+            labels: trendList.length ? trendList.map(t => (t.Date ?? t.date ?? '').toString().slice(0, 10)) : ['Today'],
+            orders: trendList.length ? trendList.map(t => t.OrderCount ?? t.orderCount ?? 0) : [summary.TodayOrders ?? summary.todayOrders ?? 0]
+        },
+        topRated: {
+            labels: topList.length ? topList.map(f => f.FoodName ?? f.foodName ?? '') : ['No ratings yet'],
+            ratings: topList.length ? topList.map(f => f.AverageRating ?? f.averageRating ?? 0) : [0]
+        }
     };
 
     function calcMealMetrics(m) {
